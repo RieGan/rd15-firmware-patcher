@@ -1,0 +1,10 @@
+# Build output and local tooling
+/out/
+/work/
+
+# Stock firmware images
+*.bin
+*.ubi
+
+# Python
+__pycache__/

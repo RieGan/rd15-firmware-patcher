@@ -1,0 +1,143 @@
+<%
+local ver = require("xiaoqiang.XQVersion").webVersion
+%>
+<%include("web/inc/head")%>
+<title><%:Xiaomi Router%></title>
+<meta name="viewport" content="width=1200">
+<link href="<%=resource%>/web/css/bc.css?v=<%=ver%>" rel="stylesheet">
+<link href="<%=resource%>/web/css/upnp.css?v=<%=ver%>" rel="stylesheet">
+<style>
+.mod-doh .bd{overflow:visible}
+.mod-doh .bd p{margin-bottom:12px}
+.mod-doh .bd h4{margin-bottom:8px}
+.mod-doh .form-item .ipt-text{padding-right:80px;width:238px}
+</style>
+</head>
+<body>
+<div id="doc">
+    <%include("web/inc/header")%>
+    <div id="bd">
+        <div class="mod-set mod-doh">
+            <div class="hd">
+                <h3>DNS over HTTPS</h3>
+                <div class="switch">
+                    <a href="#" id="dohswitch" class="btn-switch btn-switch-off"></a>
+                </div>
+            </div>
+            <div class="bd">
+                <p>Encrypts the DNS lookups that your devices make through the router, so your Internet provider can’t read or change them.</p>
+                <p>While this is on, the DNS servers in Internet settings aren’t used. If the resolver can’t be reached, websites won’t open until it recovers, or until you choose another one or turn this off.</p>
+                <p>Status: <strong id="dohstatus">Loading...</strong></p>
+                <h4>Resolver</h4>
+                <form class="form clearfix" id="dohform">
+                    <div class="form-item-select">
+                        <span class="v"><select name="provider" id="dohprovider" class="beautify"></select></span>
+                        <em class="t"></em>
+                    </div>
+                    <div class="form-item" id="dohcustom" style="display:none">
+                        <label class="k">Address</label>
+                        <span class="v"><input type="text" name="url" id="dohurl" class="ipt-text" maxlength="200" autocomplete="off"></span>
+                        <em class="t">https://dns.example.com/dns-query</em>
+                    </div>
+                    <div class="form-contral">
+                        <button type="submit" class="btn btn-primary btn-l" id="dohsave"><span><%:Save%></span></button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    <%include("web/inc/footer")%>
+</div>
+<%include("web/inc/g.js")%>
+<script>
+$(function(){
+    var api = '<%=luci.dispatcher.build_url("api", "doh")%>',
+        enabled = 0,
+        checks = 0;
+
+    function status(text){
+        $('#dohstatus').text(text);
+    }
+
+    // The proxy needs a few seconds after a restart, so try more than once.
+    function check(){
+        var id = ++checks;
+        if (!enabled) {
+            status('Off');
+            return;
+        }
+        status('Connecting...');
+        (function ask(left){
+            function next(rsp){
+                if (id !== checks) {
+                    return;
+                }
+                if (rsp && rsp.working === 1) {
+                    status('On and working');
+                } else if (left > 1) {
+                    setTimeout(function(){ ask(left - 1); }, 1500);
+                } else {
+                    status('On, but the resolver isn’t responding');
+                }
+            }
+            $.getJSON(api + '/check', {_: new Date().getTime()}).done(next).fail(function(){ next(null); });
+        }(5));
+    }
+
+    function toggleCustom(){
+        $('#dohcustom').toggle($('#dohprovider').val() === 'custom');
+    }
+
+    function load(){
+        $.getJSON(api + '/status', {_: new Date().getTime()}, function(rsp){
+            if (rsp.code !== 0) {
+                return;
+            }
+            enabled = rsp.enabled;
+            $('#dohswitch')[0].className = 'btn-switch btn-switch-' + (enabled ? 'on' : 'off');
+            var select = $('#dohprovider').empty();
+            $.each(rsp.providers.concat({id: 'custom', name: 'Custom'}), function(i, p){
+                $('<option>').val(p.id).text(p.name).appendTo(select);
+            });
+            select.val(rsp.provider);
+            $('#dohurl').val(rsp.url);
+            $.selectBeautify({container: '#dohform'});
+            $.formInit('#dohform');
+            toggleCustom();
+            check();
+        });
+    }
+
+    function save(data){
+        $.pub('loading:start');
+        $.ajax({url: api + '/set', type: 'POST', dataType: 'json', data: data}).done(function(rsp){
+            if (rsp.code === 0) {
+                location.reload(true);
+            } else {
+                $.pub('loading:stop');
+                $.alert(StringH.encode4Html(rsp.msg));
+            }
+        }).fail(function(){
+            $.pub('loading:stop');
+            $.alert('Could not save. Check your connection to the router and try again.');
+        });
+    }
+
+    function resolver(){
+        return {provider: $('#dohprovider').val(), url: $('#dohurl').val()};
+    }
+
+    $('#dohswitch').on('click', function(e){
+        e.preventDefault();
+        save(enabled ? {enabled: 0} : $.extend({enabled: 1}, resolver()));
+    });
+    $('#dohprovider').on('change', toggleCustom);
+    $('#dohform').on('submit', function(e){
+        e.preventDefault();
+        save(resolver());
+    });
+    load();
+});
+</script>
+</body>
+</html>

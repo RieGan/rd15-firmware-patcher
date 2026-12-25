@@ -1,0 +1,50 @@
+diff --git a/miwifi-repair.py b/miwifi-repair.py
+index b856002..54c315c 100755
+--- a/miwifi-repair.py
++++ b/miwifi-repair.py
+@@ -168,13 +168,26 @@ def open_firewall_ports(iface=None):
+     rules = []
+ 
+     if PLATFORM == "Linux":
++        # firewalld (nftables backend) rejects in its own table; accept rules
++        # in iptables/other nft tables cannot override that. Trust the iface.
++        if iface and _run(["firewall-cmd", "--state"]).returncode == 0:
++            r = _run(["firewall-cmd", f"--get-zone-of-interface={iface}"],
++                     text=True)
++            prev_zone = r.stdout.strip() if r.returncode == 0 else None
++            r = _run(["firewall-cmd", "--zone=trusted",
++                      f"--change-interface={iface}"])
++            if r.returncode == 0:
++                rules.append(("firewalld", iface, prev_zone))
++                print(f"  Moved {iface} to firewalld zone 'trusted' "
++                      f"(was: {prev_zone or 'none'})")
++
+         for port, proto in [(67, "udp"), (68, "udp"), (69, "udp")]:
+             r = _run(["iptables", "-I", "INPUT", "-p", proto,
+                        "--dport", str(port), "-j", "ACCEPT"])
+             if r.returncode == 0:
+                 rules.append(("iptables", port, proto))
+ 
+-        if rules:
++        if any(rule[0] == "iptables" for rule in rules):
+             print("  Opened firewall ports (iptables): 67, 68, 69/udp")
+             return rules
+ 
+@@ -221,7 +234,16 @@ def open_firewall_ports(iface=None):
+ 
+ def close_firewall_ports(rules):
+     for rule in rules:
+-        if rule[0] == "iptables":
++        if rule[0] == "firewalld":
++            _, iface, prev_zone = rule
++            if prev_zone:
++                _run(["firewall-cmd", f"--zone={prev_zone}",
++                      f"--change-interface={iface}"])
++            else:
++                _run(["firewall-cmd", "--zone=trusted",
++                      f"--remove-interface={iface}"])
++            print(f"  Restored firewalld zone of {iface}")
++        elif rule[0] == "iptables":
+             _, port, proto = rule
+             _run(["iptables", "-D", "INPUT", "-p", proto,
+                   "--dport", str(port), "-j", "ACCEPT"])

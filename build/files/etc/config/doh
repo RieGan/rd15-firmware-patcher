@@ -1,0 +1,4 @@
+config doh 'main'
+	option enabled '0'
+	option provider 'cloudflare'
+	option custom_url ''

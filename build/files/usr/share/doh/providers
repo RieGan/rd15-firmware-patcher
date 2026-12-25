@@ -1,0 +1,5 @@
+cloudflare|Cloudflare|https://cloudflare-dns.com/dns-query|1.1.1.1,1.0.0.1
+cloudflare_security|Cloudflare Security (blocks malware)|https://security.cloudflare-dns.com/dns-query|1.1.1.1,1.0.0.1
+quad9|Quad9 (blocks malware)|https://dns.quad9.net/dns-query|9.9.9.9,149.112.112.112
+google|Google|https://dns.google/dns-query|8.8.8.8,8.8.4.4
+adguard|AdGuard (blocks ads and trackers)|https://dns.adguard-dns.com/dns-query|94.140.14.14,94.140.15.15

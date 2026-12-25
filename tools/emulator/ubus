@@ -1,0 +1,21 @@
+#!/usr/bin/lua
+-- test shim: "service set/add/delete" start and stop real processes; the rest goes to real ubus
+local json = require("luci.json")
+local a = {...}
+local function sh(c) os.execute(c) end
+if a[1] == "call" and a[2] == "service" then
+  local m = a[4] and json.decode(a[4]) or {}
+  local f = io.open("/tmp/ubus.log", "a"); f:write(a[3], " ", a[4] or "", "\n"); f:close()
+  if a[3] == "delete" or a[3] == "set" then sh("[ -f /tmp/svc."..m.name.." ] && kill $(cat /tmp/svc."..m.name..") 2>/dev/null; rm -f /tmp/svc."..m.name.."; sleep 1") end
+  if a[3] == "set" or a[3] == "add" then
+    for _, i in pairs(m.instances or {}) do
+      local c = {}; if i.command[1]:match("dnsmasq") then table.insert(i.command, "-d") end
+      for n, x in ipairs(i.command) do if x == "-u" or x == "-g" or i.command[n-1] == "-u" or i.command[n-1] == "-g" then x = nil end; if x then c[#c+1] = "'"..x.."'" end end
+      sh(""..table.concat(c, " ").." >/tmp/out."..m.name.." 2>&1 </dev/null & echo $! > /tmp/svc."..m.name)
+    end
+  end
+  os.exit(0)
+end
+local c = {"/bin/ubus.real"}
+for _, x in ipairs(a) do c[#c+1] = "'"..x:gsub("'", "'\\''").."'" end
+os.exit(os.execute(table.concat(c, " ")) / 256)

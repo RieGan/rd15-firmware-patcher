@@ -1,0 +1,26 @@
+#!/bin/sh /etc/rc.common
+# DNS over HTTPS proxy. Settings: /etc/config/doh
+
+START=21
+USE_PROCD=1
+
+start_service() {
+	. /lib/functions/doh.sh
+	doh_load || return 0
+	procd_open_instance
+	procd_set_param command /usr/sbin/https-dns-proxy -4 -a 127.0.0.1 -p "$DOH_PORT" \
+		-u nobody -g nogroup -b "$DOH_BOOTSTRAP" -r "$DOH_URL"
+	procd_set_param respawn 3600 5 0
+	procd_set_param stdout 1
+	procd_set_param stderr 1
+	procd_close_instance
+}
+
+# dnsmasq chooses its upstream when it starts, so it has to follow every change
+restart() {
+	stop
+	# with lookups pending, the old proxy keeps the port for about 10 s after SIGTERM
+	killall -q -KILL https-dns-proxy
+	start
+	/etc/init.d/dnsmasq restart
+}
