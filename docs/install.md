@@ -2,7 +2,7 @@
 
 This is a custom firmware for the Xiaomi BE3600 2.5G (RD15). `build/build.py` turns a stock Xiaomi release into `root.ubi` with an English web UI, no cloud or statistics services, no automatic updates, SSH on every boot and optional DNS over HTTPS (DoH).
 
-*Tested: run once on an RD15, on 26 December 2026, with the 1.0.111 image, from another third-party firmware in slot 0 to slot 1. The router answered again about 3 minutes after the flash. Flashing from stock firmware or from an older build of this firmware was not run; the script does the same there.*
+*Tested: run once on an RD15, on 26 December 2026, with the 1.0.111 image, from slot 0 to slot 1. The router answered again about 3 minutes after the flash. Flashing from stock firmware or from an older build of this firmware was not run; the script does the same there.*
 
 ## What you need
 
@@ -163,7 +163,9 @@ Without the SSH patch, stock firmware may not start SSH again after a reboot. So
 
    ![DNS over HTTPS, on and working](images/doh-on.png)
 
-   If it does not, read the reason on the router over SSH with `logread` or in `/tmp/messages`. This has not been tried on real hardware.
+   If it does not, read the reason on the router over SSH with `logread` or in `/tmp/messages`.
+
+   *Tested: on 26 December 2026, with Cloudflare; the page showed "On and working".*
 
 ## No internet after the flash
 

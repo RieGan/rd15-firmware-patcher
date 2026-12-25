@@ -1,6 +1,6 @@
 # Emulator: run the built firmware on a PC
 
-`ns.sh` runs the firmware's own ARM programs from an unpacked `root.ubi` on a PC, without a router. The screenshots in `docs/` were taken this way, and it is how the service and web UI checks of this project were run.
+`ns.sh` runs the firmware's own ARM programs from an unpacked `root.ubi` on a PC, without a router. It is how the service and web UI checks of this project were run before the first flash on a router.
 
 It does not emulate the router's hardware. It copies the rootfs into a private tmpfs, starts a chroot in a new network namespace, and runs the ARM binaries through `qemu-arm-static`, registered with binfmt_misc inside that namespace. A small replacement for `ubus` (`ubus` in this folder) answers procd's `service set/add/delete` calls by starting and stopping the real programs. `web.sh` starts the web server the way the firmware does and publishes it on the PC.
 

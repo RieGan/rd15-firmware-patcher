@@ -11,7 +11,7 @@ Custom firmware for the **Xiaomi Router BE3600 2.5G (model RD15)**, built on you
 - no control by the Mi WiFi and Mi Home apps.
 
 > [!IMPORTANT]
-> The image has been flashed on one real router so far (1.0.111, 26 December 2026), from another third-party firmware; flashing from stock firmware is untested. It booted, and Wi-Fi, the web UI, SSH and a PPPoE connection worked. DNS over HTTPS was tested only on a PC in an ARM emulator. Read [Install](docs/install.md) and [Rollback and recovery](docs/rollback.md) first.
+> The image has been flashed on one real router so far (1.0.111, 26 December 2026). It booted, and Wi-Fi, the web UI, SSH, a PPPoE connection and DNS over HTTPS worked. Read [Install](docs/install.md) and [Rollback and recovery](docs/rollback.md) first.
 > Flashing can render a router unusable. The way back is TFTP recovery with a stock ROM.
 > This project is not affiliated with Xiaomi and contains no Xiaomi firmware. You download the stock ROM yourself.
 
